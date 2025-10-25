@@ -1,0 +1,38 @@
+Vagrant.configure("2") do |config|
+  # Используем Ubuntu 18.04 из другого источника
+  config.vm.box = "bionic64"
+config.vm.box_url = "https://cloud-images.ubuntu.com/bionic/current/bionic-server-cloudimg-amd64-vagrant.box"
+  
+  config.vm.provider "virtualbox" do |vb|
+    vb.memory = "1024"
+    vb.cpus = 1
+  end
+  
+  config.vm.synced_folder ".", "/vagrant_data"
+  
+  config.vm.provision "shell", inline: <<-SHELL
+    echo "=== Обновление системы ==="
+    apt-get update
+    apt-get upgrade -y
+    
+    echo "=== Установка Python3 и pip ==="
+    apt-get install -y python3 python3-pip python3-venv
+    
+    echo "=== Установка системных зависимостей ==="
+    apt-get install -y libpq-dev python3-dev build-essential
+    
+    echo "=== Установка Python библиотек ==="
+    pip3 install --upgrade pip
+    pip3 install psycopg2-binary Django
+    
+    echo "=== Копирование файла ==="
+    cp /vagrant_data/script.py /home/vagrant/
+    chown vagrant:vagrant /home/vagrant/script.py
+    
+    echo "=== Проверка установки ==="
+    python3 -c "import django; print('Django version:', django.get_version())"
+    python3 -c "import psycopg2; print('Psycopg2 imported successfully')"
+    
+    echo "=== Готово! ==="
+  SHELL
+end
